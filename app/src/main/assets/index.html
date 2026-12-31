@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>NoPop ID Photo Maker</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,Roboto,sans-serif;background:#221a2e;color:#f6efff;padding:calc(14px + env(safe-area-inset-top)) 16px 28px}
+.brand{font-size:12px;letter-spacing:2px;color:#cdb2ff;font-weight:700}.brand b{color:#ffd166}
+h1{margin:2px 0 4px;font-size:29px}.sub{color:#c3b3dd;font-size:14px;margin-bottom:12px;line-height:1.45}
+.card{background:#2e2242;border:1px solid #4c3870;border-radius:18px;padding:16px;margin-bottom:14px}
+h2{font-size:17px;margin:2px 0 10px}.note{font-size:13px;color:#c3b3dd;line-height:1.55}
+.warn{background:#3a2f14;border:1px solid #8a6d1f;color:#ffe1a1;border-radius:12px;padding:12px;font-size:14px;line-height:1.55}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}.btns3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.btn{border:0;border-radius:12px;padding:14px 8px;font-size:15px;font-weight:700;min-height:52px;background:#4c3870;color:#f6efff}
+.btn.primary{background:#ffd166;color:#1a1405}
+input,select{width:100%;background:#221a2e;color:#fff;border:1px solid #4c3870;border-radius:12px;padding:12px;font-size:16px;margin-top:6px}
+input[type=range]{padding:0;accent-color:#ffd166}label{font-size:12px;letter-spacing:1px;color:#b39ddb;text-transform:uppercase}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{border:1px solid #4c3870;background:#221a2e;color:#eadfff;border-radius:999px;padding:9px 13px;font-size:14px;min-height:44px}
+.chip.on{background:#ffd166;color:#1a1405;border-color:#ffd166;font-weight:700}
+#stage{text-align:center;background:#171126;border-radius:12px;padding:10px}
+#view{max-width:100%;height:auto;border-radius:6px;touch-action:none;background:#fff}
+#sheetView{max-width:100%;height:auto;display:none;margin:10px auto 0;border-radius:6px;background:#fff}
+.swatches{display:flex;gap:10px}.sw{width:52px;height:52px;border-radius:12px;border:3px solid transparent}
+.sw.on{border-color:#ffd166}
+#hud{position:fixed;top:calc(8px + env(safe-area-inset-top));right:10px;background:rgba(20,12,34,.72);color:#e6dbff;font-size:11px;padding:5px 9px;border-radius:999px;pointer-events:none;z-index:5}
+.toast{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));background:#ffd166;color:#1a1405;padding:10px 14px;border-radius:10px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;max-width:82vw;z-index:6}
+.toast.show{opacity:1}.foot{text-align:center;color:#9783bd;font-size:12px;margin-top:18px;line-height:1.6}
+</style></head><body>
+<div id="hud">35×45 mm</div>
+<div class="brand">NOPOP · <b>AD-FREE GAMES AND APPS</b></div>
+<h1>ID Photo Maker</h1><div class="sub">Crop a portrait to common ID sizes and make a print sheet — offline, on your device. No ads, no popups.</div>
+
+<div class="card"><div class="warn"><b>No compliance guarantee.</b> Passport, visa and ID rules differ by country and
+change over time (head size, background, expression, glasses, recency). This tool only crops, resizes and lays out
+a print sheet — it does not check or certify that a photo will be accepted. Always confirm the current official
+requirements for your document before submitting or printing.</div></div>
+
+<div class="card"><h2>1 · Pick a portrait photo</h2>
+<input type="file" id="file" accept="image/*">
+<p class="note">Tip: face the camera straight on, even light, plain background, no shadows. The photo never leaves this device.</p>
+<h2>2 · Size preset</h2><div class="chips" id="presets"></div>
+<p class="note" id="presetNote"></p>
+<label>Background fill (shows only if the photo does not cover the frame)</label>
+<div class="swatches" id="swatches"></div></div>
+
+<div class="card"><h2>3 · Frame it</h2>
+<div id="stage"><canvas id="view" width="413" height="531"></canvas></div>
+<p class="note">Drag the photo to position it. The dashed oval is a rough head guide only — not an official measurement.</p>
+<label for="zoom">Zoom</label><input type="range" id="zoom" min="50" max="300" value="100">
+<label for="bright">Brightness</label><input type="range" id="bright" min="60" max="140" value="100">
+<label for="contrast">Contrast</label><input type="range" id="contrast" min="60" max="140" value="100">
+<div class="btns3" style="margin-top:10px">
+<button class="btn" id="rotate">Rotate 90°</button>
+<button class="btn" id="centre">Centre</button>
+<button class="btn" id="guides">Guides on/off</button></div></div>
+
+<div class="card"><h2>4 · Save &amp; print sheet</h2>
+<div class="btns">
+<button class="btn primary" id="saveSingle">Save single photo</button>
+<button class="btn" id="makeSheet">Make print sheet</button></div>
+<label for="sheetSize">Print sheet size</label>
+<select id="sheetSize">
+<option value="4x6">4 × 6 inch photo paper (1800 × 1200 px)</option>
+<option value="a4">A4 paper (2480 × 3508 px)</option>
+<option value="5x7">5 × 7 inch photo paper (1500 × 2100 px)</option></select>
+<canvas id="sheetView" width="900" height="600"></canvas>
+<p class="note" id="sheetNote">The sheet tiles copies at true size (300 dpi) with light cut lines. Print at 100% / “actual size”, not “fit to page”, or the photos will come out the wrong size.</p>
+<button class="btn primary" id="saveSheet" style="width:100%">Save print sheet</button></div>
+<div class="foot">Private by design: your photo stays on your device.<br>NoPop by Maximozzilla</div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+//PURE-START
+var PRESETS=[
+ {id:"35x45",name:"35 × 45 mm",wmm:35,hmm:45,note:"Common passport/ID size in many countries."},
+ {id:"2x2",name:"2 × 2 inch",wmm:50.8,hmm:50.8,note:"51 × 51 mm — used for some visas/passports."},
+ {id:"33x48",name:"33 × 48 mm",wmm:33,hmm:48,note:"A taller ID format used in some countries."},
+ {id:"40x50",name:"40 × 50 mm",wmm:40,hmm:50,note:"A larger ID format used in some countries."},
+ {id:"25x35",name:"25 × 35 mm",wmm:25,hmm:35,note:"A small ID format used in some countries."}];
+function mmToPx(mm,dpi){return Math.round(mm/25.4*(dpi||300));}
+function presetPx(p,dpi){return {w:mmToPx(p.wmm,dpi),h:mmToPx(p.hmm,dpi)};}
+function sheetLayout(sheetW,sheetH,photoW,photoH,gap){
+ gap=gap==null?24:gap;
+ var cols=Math.max(0,Math.floor((sheetW+gap)/(photoW+gap)));
+ var rows=Math.max(0,Math.floor((sheetH+gap)/(photoH+gap)));
+ // try landscape tiling too, keep whichever fits more
+ var cols2=Math.max(0,Math.floor((sheetW+gap)/(photoH+gap)));
+ var rows2=Math.max(0,Math.floor((sheetH+gap)/(photoW+gap)));
+ if(cols2*rows2>cols*rows)return {cols:cols2,rows:rows2,count:cols2*rows2,rotated:true};
+ return {cols:cols,rows:rows,count:cols*rows,rotated:false};}
+function coverScale(imgW,imgH,frameW,frameH,zoom){
+ if(!imgW||!imgH)return 1;
+ return Math.max(frameW/imgW,frameH/imgH)*(zoom||1);}
+//PURE-END
+var $=function(id){return document.getElementById(id)};
+var img=new Image(),imgLoaded=false,preset=PRESETS[0],bg="#ffffff";
+var zoom=1,offX=0,offY=0,rotation=0,guides=true,sheetCanvas=null;
+var settings={};
+try{settings=JSON.parse(localStorage.getItem("idp_settings")||"{}")}catch(e){}
+if(settings.preset){PRESETS.forEach(function(p){if(p.id===settings.preset)preset=p;});}
+if(settings.bg)bg=settings.bg;
+if(settings.sheet)$("sheetSize").value=settings.sheet;
+function toast(m){var t=$("toast");t.textContent=m;t.className="toast show";setTimeout(function(){t.className="toast"},2200);}
+function persist(){try{localStorage.setItem("idp_settings",JSON.stringify(
+ {preset:preset.id,bg:bg,sheet:$("sheetSize").value}));}catch(e){}}
+var presetEl=$("presets");
+PRESETS.forEach(function(p){var b=document.createElement("button");b.className="chip";b.textContent=p.name;
+ b.onclick=function(){preset=p;persist();syncChips();draw();};b.dataset.id=p.id;presetEl.appendChild(b);});
+var BGS=[["#ffffff","White"],["#dbeafe","Light blue"],["#e5e7eb","Light grey"],["#fef3c7","Cream"]];
+var swEl=$("swatches");
+BGS.forEach(function(pair){var b=document.createElement("button");b.className="sw";b.title=pair[1];
+ b.style.background=pair[0];b.dataset.bg=pair[0];
+ b.onclick=function(){bg=pair[0];persist();syncChips();draw();};swEl.appendChild(b);});
+function syncChips(){
+ presetEl.querySelectorAll(".chip").forEach(function(b){b.className="chip"+(b.dataset.id===preset.id?" on":"");});
+ swEl.querySelectorAll(".sw").forEach(function(b){b.className="sw"+(b.dataset.bg===bg?" on":"");});
+ var px=presetPx(preset,300);
+ $("presetNote").textContent=preset.note+" Output "+px.w+" × "+px.h+" px at 300 dpi.";
+ $("hud").textContent=preset.name;}
+function renderTo(canvas,scale){
+ var px=presetPx(preset,300);
+ canvas.width=Math.round(px.w*scale);canvas.height=Math.round(px.h*scale);
+ var x=canvas.getContext("2d");
+ x.fillStyle=bg;x.fillRect(0,0,canvas.width,canvas.height);
+ if(imgLoaded){
+  var swap=(rotation%180!==0);
+  var iw=swap?img.naturalHeight:img.naturalWidth,ih=swap?img.naturalWidth:img.naturalHeight;
+  var s=coverScale(iw,ih,px.w,px.h,zoom)*scale;
+  x.save();
+  x.filter="brightness("+($("bright").value/100)+") contrast("+($("contrast").value/100)+")";
+  x.translate(canvas.width/2+offX*scale,canvas.height/2+offY*scale);
+  x.rotate(rotation*Math.PI/180);
+  x.drawImage(img,-img.naturalWidth*s/2,-img.naturalHeight*s/2,
+    img.naturalWidth*s,img.naturalHeight*s);
+  x.restore();}
+ return canvas;}
+function draw(){
+ renderTo($("view"),1);
+ if(guides){var c=$("view"),x=c.getContext("2d");
+  x.save();x.strokeStyle="rgba(255,209,102,.9)";x.lineWidth=Math.max(2,c.width/160);
+  x.setLineDash([10,8]);
+  x.beginPath();x.ellipse(c.width/2,c.height*0.42,c.width*0.30,c.height*0.34,0,0,7);x.stroke();
+  x.beginPath();x.moveTo(c.width/2,0);x.lineTo(c.width/2,c.height);x.stroke();
+  x.restore();}
+ if(!imgLoaded){var c2=$("view"),x2=c2.getContext("2d");
+  x2.fillStyle="#6b5b8f";x2.font="bold "+Math.round(c2.width/13)+"px system-ui";
+  x2.textAlign="center";x2.fillText("Pick a photo",c2.width/2,c2.height/2);
+  x2.font=Math.round(c2.width/20)+"px system-ui";
+  x2.fillText("to start framing",c2.width/2,c2.height/2+c2.width/11);}}
+$("file").addEventListener("change",function(){
+ var f=this.files&&this.files[0];if(!f)return;
+ img.onload=function(){imgLoaded=true;zoom=1;$("zoom").value=100;offX=0;offY=0;rotation=0;draw();
+  toast("Photo loaded — it stays on this device");};
+ img.onerror=function(){toast("Could not read that image");};
+ img.src=URL.createObjectURL(f);});
+$("zoom").addEventListener("input",function(){zoom=this.value/100;draw();});
+$("bright").addEventListener("input",draw);$("contrast").addEventListener("input",draw);
+$("rotate").onclick=function(){rotation=(rotation+90)%360;draw();};
+$("centre").onclick=function(){offX=0;offY=0;draw();};
+$("guides").onclick=function(){guides=!guides;draw();};
+var drag=null,view=$("view");
+function pos(e){var r=view.getBoundingClientRect(),t=e.touches?e.touches[0]:e;
+ return {x:(t.clientX-r.left)*view.width/r.width,y:(t.clientY-r.top)*view.height/r.height};}
+view.addEventListener("pointerdown",function(e){drag=pos(e);view.setPointerCapture(e.pointerId);});
+view.addEventListener("pointermove",function(e){if(!drag)return;var p=pos(e);
+ offX+=p.x-drag.x;offY+=p.y-drag.y;drag=p;draw();});
+view.addEventListener("pointerup",function(){drag=null;});
+view.addEventListener("pointercancel",function(){drag=null;});
+function saveCanvas(canvas,name){
+ if(window.AndroidBridge&&AndroidBridge.savePng){
+  AndroidBridge.savePng(canvas.toDataURL("image/png").split(",")[1],name);}
+ else{var a=document.createElement("a");a.href=canvas.toDataURL("image/png");a.download=name;a.click();
+  toast("Downloading "+name);}}
+$("saveSingle").onclick=function(){
+ if(!imgLoaded)return toast("Pick a photo first");
+ var c=document.createElement("canvas");renderTo(c,1);
+ saveCanvas(c,"id-photo-"+preset.id+".png");};
+var SHEETS={"4x6":{w:1800,h:1200,label:"4 × 6 inch"},"a4":{w:2480,h:3508,label:"A4"},
+ "5x7":{w:1500,h:2100,label:"5 × 7 inch"}};
+function buildSheet(){
+ if(!imgLoaded){toast("Pick a photo first");return null;}
+ var sh=SHEETS[$("sheetSize").value],px=presetPx(preset,300),gap=24;
+ var lay=sheetLayout(sh.w,sh.h,px.w,px.h,gap);
+ var single=document.createElement("canvas");renderTo(single,1);
+ var c=document.createElement("canvas");c.width=sh.w;c.height=sh.h;
+ var x=c.getContext("2d");x.fillStyle="#ffffff";x.fillRect(0,0,sh.w,sh.h);
+ var pw=lay.rotated?px.h:px.w,ph=lay.rotated?px.w:px.h;
+ var totalW=lay.cols*pw+(lay.cols-1)*gap,totalH=lay.rows*ph+(lay.rows-1)*gap;
+ var startX=(sh.w-totalW)/2,startY=(sh.h-totalH)/2;
+ for(var r=0;r<lay.rows;r++)for(var col=0;col<lay.cols;col++){
+  var dx=startX+col*(pw+gap),dy=startY+r*(ph+gap);
+  x.save();x.translate(dx+pw/2,dy+ph/2);if(lay.rotated)x.rotate(Math.PI/2);
+  x.drawImage(single,-px.w/2,-px.h/2);x.restore();
+  x.strokeStyle="#cccccc";x.lineWidth=2;x.strokeRect(dx,dy,pw,ph);}
+ sheetCanvas=c;
+ var prev=$("sheetView");prev.width=sh.w;prev.height=sh.h;
+ prev.getContext("2d").drawImage(c,0,0);prev.style.display="block";
+ $("sheetNote").textContent=lay.count+" copies of "+preset.name+" on a "+sh.label+
+  " sheet at 300 dpi. Print at 100% / “actual size”, not “fit to page”.";
+ return c;}
+$("makeSheet").onclick=function(){if(buildSheet())toast("Print sheet ready below");};
+$("sheetSize").addEventListener("change",function(){persist();sheetCanvas=null;});
+$("saveSheet").onclick=function(){
+ var c=sheetCanvas||buildSheet();if(!c)return;
+ saveCanvas(c,"id-photo-sheet-"+preset.id+".png");};
+syncChips();draw();
+</script></body></html>
